@@ -1,5 +1,5 @@
 [project]
-name = "cs1660-mcp-demo"
+name = "itcc-mcp-demo"
 version = "1.0.0"
 requires-python = ">=3.12"
 dependencies = [

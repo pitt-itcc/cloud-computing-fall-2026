@@ -32,7 +32,7 @@ services:
       AWS_DEFAULT_REGION: us-east-1
       AWS_ACCESS_KEY_ID: local
       AWS_SECRET_ACCESS_KEY: local
-      # NOTES_TABLE: cs1660-mcp-notes
+      # NOTES_TABLE: itcc-mcp-notes
       # AWS_ENDPOINT_URL: http://dynamodb:8000
     labels:
       # plain round robin, no sticky sessions

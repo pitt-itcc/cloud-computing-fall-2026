@@ -9,23 +9,11 @@ week-14/
   server/            server.py, schedule.json, Dockerfile, pyproject.toml, uv.lock
   client/            notebook_demo.py (prints which instance served each call)
   compose.yaml       2 replicas + Traefik round robin + DynamoDB Local
-  curl-call.sh       a raw tools/call with curl
-  deploy.sh          ECR + Lambda + Function URL + DynamoDB via Terraform
-  terraform/main.tf
+  curl-call.sh       raw tools/list and tools/call with curl
+  terraform/main.tf  Lambda + Function URL + DynamoDB (ECR repo made by hand; state in S3)
 ```
 
-## Before class
-
-```bash
-cd server && uv sync && cd ..
-docker compose pull && docker compose build      # don't depend on the room's Wi-Fi
-npx -y @modelcontextprotocol/inspector --help    # caches the Inspector
-./deploy.sh                                      # deploy to Lambda ahead of time, note the URL
-```
-
-Do a full dry run of `deploy.sh` once. It hasn't been run against a real account yet.
-
-## Demo 1: local, stdio (Block A)
+## Demo 1: local, stdio
 
 The client launches the server as a subprocess and talks JSON-RPC over stdin/stdout.
 
@@ -39,7 +27,7 @@ resource, get the `explain_service` prompt. Open the history pane to show the ra
 Then in a real host:
 
 ```bash
-claude mcp add cs1660 -- uv run --directory "$PWD/server" python server.py
+claude mcp add itcc -- uv run --directory "$PWD/server" python server.py
 claude    # "what week did we cover lambda, and what else was that week?"
 ```
 
@@ -50,7 +38,8 @@ is the point.
 
 ```bash
 cd server && uv run python server.py --http      # :8080/mcp
-./curl-call.sh                                   # in another terminal
+./curl-call.sh list                              # in another terminal: what tools exist?
+./curl-call.sh call 14                           # call get_week for week 14
 ```
 
 One POST, one JSON answer. No initialize, no session id. Point at the `_meta` block and the
@@ -60,8 +49,8 @@ One POST, one JSON answer. No initialize, no session id. Point at the `_meta` bl
 
 ```bash
 docker compose up --build --scale mcp=2
-./curl-call.sh | grep -i x-served-by; ./curl-call.sh | grep -i x-served-by   # two different replicas
-uv run --with "mcp>=2.3,<3" client/notebook_demo.py
+./curl-call.sh list | grep -i x-served-by
+uv run client/notebook_demo.py
 ```
 
 Expected: `add_note` fails on every other call, because the notebook lives in the other
@@ -72,26 +61,22 @@ Fix: uncomment `NOTES_TABLE` and `AWS_ENDPOINT_URL` in `compose.yaml`, then
 
 ## Demo 4: hosted on Lambda
 
+The ECR repo is created by hand and the image pushed to it before
+
 ```bash
-./deploy.sh
-URL=$(terraform -chdir=terraform output -raw mcp_url)
-./curl-call.sh "$URL"
-uv run --with "mcp>=2.3,<3" client/notebook_demo.py "$URL"
-claude mcp add --transport http cs1660-remote "$URL"
+# 1. create the repo and push the image
+aws ecr create-repository --repository-name itcc-mcp --region us-east-1
+ECR_URL=$(aws ecr describe-repositories --repository-names itcc-mcp --region us-east-1 \
+  --query 'repositories[0].repositoryUri' --output text)
+
+aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin "${ECR_URL%%/*}"
+docker buildx build --platform linux/amd64 --provenance=false -t "$ECR_URL:v1" --push server
+
+# 2. everything else: lambda, function url, dynamodb, iam
+terraform -chdir=terraform init
+terraform -chdir=terraform apply -var image_tag=v1
 ```
 
-`whoami` shows the Lambda log stream; call it in a burst from two terminals to get a
-second execution environment. Same image as Demo 3; the Lambda Web Adapter extension turns
-each invoke into an HTTP request to :8080.
+After changing `server.py`, push a new tag (`v2`) and apply with `-var image_tag=v2`.
+Lambda only picks up a new image when the image URI changes.
 
-**After class:** `./deploy.sh destroy`. The Function URL is public (auth NONE).
-
-## Gotchas
-
-- `mcp.server.fastmcp` is gone in SDK 2.x; it's `from mcp.server.mcpserver import MCPServer`.
-  Most tutorials online still use the 1.x import. Pin `mcp<2` if you need old code to run.
-- Binding to `127.0.0.1` turns on DNS-rebinding protection (only localhost Host headers).
-  The server binds `0.0.0.0` so Traefik and Lambda can reach it.
-- Lambda needs a single-arch image: `--platform linux/amd64 --provenance=false`.
-- New public Function URLs need both `lambda:InvokeFunctionUrl` and `lambda:InvokeFunction`
-  (October 2025 change). `main.tf` has both.

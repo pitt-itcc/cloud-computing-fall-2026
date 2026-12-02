@@ -1,4 +1,4 @@
-"""CS1660 week 14 demo: one MCP server, two transports.
+"""Intro to Cloud Computing week 14 demo: one MCP server, two transports.
 
 Block A:  python server.py                 -> stdio (the client launches us as a subprocess)
 Block B:  python server.py --http          -> Streamable HTTP on :8080/mcp (what runs on Lambda)
@@ -30,9 +30,9 @@ INSTANCE_ID = uuid.uuid4().hex[:8]  # new value per process = per Lambda executi
 SCHEDULE = json.loads((Path(__file__).parent / "schedule.json").read_text())
 
 mcp = MCPServer(
-    name="cs1660-course",
-    title="CS1660 Course Assistant",
-    instructions="Answers questions about the CS1660 Fall 2026 schedule and keeps study notes.",
+    name="itcc-course",
+    title="Intro to Cloud Computing Course Assistant",
+    instructions="Answers questions about the Intro to Cloud Computing Fall 2026 schedule and keeps study notes.",
     version="1.0.0",
 )
 
@@ -108,7 +108,7 @@ STORE: MemoryStore | DynamoStore = DynamoStore(os.environ["NOTES_TABLE"]) if os.
 
 @mcp.tool()
 def get_week(week: int) -> dict[str, Any]:
-    """Get the date, topics, and assignments for one week (1-15) of CS1660 Fall 2026."""
+    """Get the date, topics, and assignments for one week (1-15) of Intro to Cloud Computing Fall 2026."""
     for w in SCHEDULE["weeks"]:
         if w["week"] == week:
             return w
@@ -181,7 +181,7 @@ def explain_service(service: str, audience: str = "a junior CS student") -> str:
     """Explain an AWS service and when you would (and wouldn't) use it."""
     return (
         f"Explain AWS {service} to {audience}. Cover what problem it solves, one concrete "
-        f"example from CS1660, when NOT to use it, and what it costs to leave running. "
+        f"example from Intro to Cloud Computing, when NOT to use it, and what it costs to leave running. "
         f"Use search_schedule to find which week covered it."
     )
 

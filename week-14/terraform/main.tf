@@ -1,19 +1,17 @@
-# Demo 4: the same image on Lambda behind a Function URL.
-#
-#   ../deploy.sh           # creates ECR, builds and pushes, then applies everything
-#   terraform output mcp_url
-#   ../deploy.sh destroy   # after class
-#
-# The Function URL is PUBLIC (auth NONE). Fine for a 20-minute demo with no secrets
-# behind it; tear it down after class. Real servers use OAuth (see the slides).
+# just some terraform to create our ECR repo, lambda + role/policies, and DDB
 
 terraform {
-  required_version = ">= 1.6"
   required_providers {
     aws = {
       source  = "hashicorp/aws"
       version = ">= 6.0"
     }
+  }
+
+  backend "s3" {
+    bucket       = "itcc-tfstate-dpm79"
+    key          = "week-14/mcp/terraform.tfstate"
+    region       = "us-east-1"
   }
 }
 
@@ -28,20 +26,21 @@ variable "region" {
 
 variable "name" {
   type    = string
-  default = "cs1660-mcp"
+  default = "itcc-mcp"
 }
 
 variable "image_tag" {
   type        = string
-  description = "Tag pushed by deploy.sh. Changing it is what makes Lambda pick up a new image."
+  description = "Image tag pushed to ECR. Changing it is what makes Lambda pick up a new image."
   default     = "v1"
 }
 
 # ---------- image registry ----------
 
-resource "aws_ecr_repository" "mcp" {
-  name         = var.name
-  force_delete = true # so destroy works with images still in it
+# the repo is created by hand and the image pushed before apply (see README).
+# terraform only looks it up, so destroy leaves the repo and its images alone.
+data "aws_ecr_repository" "mcp" {
+  name = var.name
 }
 
 # ---------- state that every instance shares ----------
@@ -100,8 +99,8 @@ resource "aws_lambda_function" "mcp" {
   function_name = var.name
   role          = aws_iam_role.lambda.arn
   package_type  = "Image"
-  image_uri     = "${aws_ecr_repository.mcp.repository_url}:${var.image_tag}"
-  architectures = ["x86_64"] # deploy.sh builds linux/amd64 to match
+  image_uri     = "${data.aws_ecr_repository.mcp.repository_url}:${var.image_tag}"
+  architectures = ["x86_64"] # build the image with --platform linux/amd64 to match
   memory_size   = 512
   timeout       = 30
 
@@ -137,7 +136,7 @@ resource "aws_lambda_permission" "invoke" {
 }
 
 output "ecr_url" {
-  value = aws_ecr_repository.mcp.repository_url
+  value = data.aws_ecr_repository.mcp.repository_url
 }
 
 output "mcp_url" {
