@@ -1,0 +1,22 @@
+{
+  "course": "CS1660/CS2060 Introduction to Cloud Computing",
+  "term": "Fall 2026",
+  "meets": "Wednesdays 6:00-8:20 PM",
+  "weeks": [
+    {"week": 1, "date": "2026-08-26", "topics": ["cloud concepts", "AWS tour", "billing alarms", "AWS credentials"], "assignments": []},
+    {"week": 2, "date": "2026-09-02", "topics": ["virtualization", "hypervisors", "Multipass", "cloud-init"], "assignments": []},
+    {"week": 3, "date": "2026-09-09", "topics": ["EC2", "security groups", "HTTP", "curl", "Terraform intro"], "assignments": []},
+    {"week": 4, "date": "2026-09-16", "topics": ["namespaces", "cgroups", "Docker images", "multistage builds"], "assignments": []},
+    {"week": 5, "date": "2026-09-23", "topics": ["Docker Compose", "ECR"], "assignments": ["Assignment 2 released"]},
+    {"week": 6, "date": "2026-09-30", "topics": ["ECS", "Fargate", "REST principles"], "assignments": []},
+    {"week": 7, "date": "2026-10-07", "topics": ["API Gateway"], "assignments": []},
+    {"week": 8, "date": "2026-10-14", "topics": ["Lambda", "container image Lambdas", "IAM users, groups, roles"], "assignments": []},
+    {"week": 9, "date": "2026-10-21", "topics": ["GitHub Actions OIDC", "STS", "OAuth2", "OIDC", "JWT"], "assignments": []},
+    {"week": 10, "date": "2026-10-28", "topics": ["Cognito", "S3", "DynamoDB"], "assignments": ["Assignment 3: API Gateway + Lambda + DynamoDB"]},
+    {"week": 11, "date": "2026-11-04", "topics": ["event-driven architecture", "SNS", "SQS"], "assignments": []},
+    {"week": 12, "date": "2026-11-11", "topics": ["Kubernetes core objects", "Pods", "Deployments", "Services", "KinD"], "assignments": []},
+    {"week": 13, "date": "2026-11-18", "topics": ["ConfigMaps", "Secrets", "probes", "requests and limits", "Gateway API", "persistent volumes"], "assignments": []},
+    {"week": 14, "date": "2026-12-02", "topics": ["Model Context Protocol", "MCP", "remote MCP servers", "stateless protocols"], "assignments": []},
+    {"week": 15, "date": "2026-12-09", "topics": ["final exam"], "assignments": ["Final project due"]}
+  ]
+}

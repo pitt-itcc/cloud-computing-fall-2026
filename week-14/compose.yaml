@@ -1,0 +1,48 @@
+# Demo 3: two copies of the server behind a round-robin load balancer.
+#
+#   docker compose up --build --scale mcp=2
+#   client URL: http://localhost:8080/mcp
+#   traefik dashboard: http://localhost:8081
+#
+# With NOTES_TABLE unset, each replica keeps notebooks in its own memory, so
+# create_notebook then add_note fails about half the time. Uncomment the two
+# lines under mcp.environment and restart to put state in DynamoDB Local.
+#
+# traefik watches the docker api, so `docker compose up -d --scale mcp=3`
+# adds the new replica to the rotation live, no lb restart needed.
+services:
+  lb:
+    image: traefik:v3
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false   # only route to containers labeled traefik.enable
+      - --entrypoints.web.address=:80
+      - --api.insecure=true                         # dashboard on :8080 inside the container (demo only)
+    ports:
+      - "8080:80"
+      - "8081:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro  # how traefik discovers replicas
+    depends_on:
+      - mcp
+
+  mcp:
+    build: ./server
+    environment:
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      # NOTES_TABLE: cs1660-mcp-notes
+      # AWS_ENDPOINT_URL: http://dynamodb:8000
+    labels:
+      # plain round robin, no sticky sessions
+      - traefik.enable=true
+      - traefik.http.routers.mcp.rule=PathPrefix(`/mcp`)
+      - traefik.http.routers.mcp.entrypoints=web
+      - traefik.http.services.mcp.loadbalancer.server.port=8080
+    depends_on:
+      - dynamodb
+
+  dynamodb:
+    image: amazon/dynamodb-local:latest
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
