@@ -9,7 +9,7 @@ FROM python:3.13-slim-bookworm
 COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:1.0.0 /lambda-adapter /opt/extensions/lambda-adapter
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
-COPY server.py schedule.json ./
+COPY server.py db.py schedule.json ./
 ENV PATH="/app/.venv/bin:$PATH" PORT=8080 AWS_LWA_PORT=8080 PYTHONUNBUFFERED=1
 EXPOSE 8080
 CMD ["python", "server.py", "--http"]
